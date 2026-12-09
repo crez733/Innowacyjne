@@ -4,8 +4,10 @@ name: Build LEVELUP APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'LEVELUP_Mobile_Deploy.zip'
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -17,8 +19,8 @@ jobs:
 
       - name: Extract project
         run: |
-          mkdir app
-          unzip LEVELUP_Mobile_Deploy.zip -d app
+          unzip -q LEVELUP_Flutter_Experimental.zip -d extracted
+          test -f extracted/levelup_flutter/pubspec.yaml
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -31,21 +33,22 @@ jobs:
         with:
           channel: stable
 
-      - name: Prepare Android project
-        working-directory: app
+      - name: Prepare Android
+        working-directory: extracted/levelup_flutter
         run: flutter create --platforms=android --org pl.levelup --project-name levelup .
 
       - name: Get dependencies
-        working-directory: app
+        working-directory: extracted/levelup_flutter
         run: flutter pub get
 
       - name: Build APK
-        working-directory: app
+        working-directory: extracted/levelup_flutter
         run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LEVELUP-Android-APK
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: extracted/levelup_flutter/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
           
